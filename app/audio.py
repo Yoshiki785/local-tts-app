@@ -9,6 +9,15 @@ class AudioError(Exception):
         self.hint = hint
 
 
+def _sanitize(data: np.ndarray, channels: int = 1) -> np.ndarray:
+    data = data.astype(np.float32, copy=False)
+    data = np.nan_to_num(data, nan=0.0, posinf=0.0, neginf=0.0)
+    data = np.clip(data, -1.0, 1.0)
+    if channels == 1 and data.ndim == 2 and data.shape[1] >= 1:
+        data = data[:, 0]
+    return data
+
+
 def record(
     duration: float,
     sample_rate: int,
@@ -50,8 +59,7 @@ def record(
             hint="python -m sounddevice  # check default input device",
         )
 
-    if channels == 1 and data.ndim == 2:
-        data = data[:, 0]
+    data = _sanitize(data, channels)
     return data
 
 

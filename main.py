@@ -14,9 +14,22 @@ from app.llm import LLM, LLMError
 from app.stt import STT, STTError
 from app.tts import TTSError, speak
 
+_WEEKDAYS_JA = ["月曜日", "火曜日", "水曜日", "木曜日", "金曜日", "土曜日", "日曜日"]
+
 
 def _now_iso() -> str:
     return datetime.now(timezone.utc).astimezone().isoformat(timespec="seconds")
+
+
+def _build_system_prompt(base: str) -> str:
+    now = datetime.now()
+    weekday = _WEEKDAYS_JA[now.weekday()]
+    dt_str = now.strftime(f"%Y年%m月%d日 {weekday} %H:%M")
+    injection = (
+        f"\n現在日時は {dt_str} です。"
+        "日付や曜日を聞かれた場合は、この現在日時だけを根拠に答えてください。推測は禁止です。"
+    )
+    return base + injection
 
 
 def _print_error(kind: str, err: Exception) -> None:
@@ -146,7 +159,7 @@ def main() -> int:
     llm = LLM(
         endpoint=conf["llm"]["endpoint"],
         model=conf["llm"]["model"],
-        system_prompt=conf["llm"]["system_prompt"],
+        system_prompt=_build_system_prompt(conf["llm"]["system_prompt"]),
         num_predict=int(conf["llm"].get("num_predict", 120)),
         temperature=float(conf["llm"].get("temperature", 0.7)),
         request_timeout_sec=int(conf["llm"].get("request_timeout_sec", 120)),

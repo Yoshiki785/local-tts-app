@@ -57,6 +57,8 @@ class STT:
 
         if isinstance(audio, np.ndarray):
             audio_input = audio.astype(np.float32, copy=False)
+            audio_input = np.nan_to_num(audio_input, nan=0.0, posinf=0.0, neginf=0.0)
+            audio_input = np.clip(audio_input, -1.0, 1.0)
         else:
             audio_input = audio
 

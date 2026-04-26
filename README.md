@@ -76,6 +76,7 @@ LLM パイプラインだけを検証できます。
 llm:
   model: "qwen3:1.7b"      # ollama list で見えるモデル名
   num_predict: 120          # 応答の最大トークン
+  temperature: 0.2          # 安定性優先でデフォルト 0.2（日付・曜日の誤答を減らす）
 stt:
   model: small              # tiny / base / small / medium / large-v3
   language: ja
