@@ -1,0 +1,26 @@
+stt:
+  model: small
+  language: ja
+  compute_type: int8
+  device: cpu
+
+llm:
+  endpoint: "http://localhost:11434/api/chat"
+  model: "qwen3:1.7b"
+  num_predict: 120
+  temperature: 0.7
+  system_prompt: "あなたは親切な日本語アシスタントです。日本語で2文以内、合計60文字以内で簡潔に答えてください。"
+  request_timeout_sec: 120
+
+tts:
+  voice: Kyoko
+  rate: 200
+
+audio:
+  sample_rate: 16000
+  channels: 1
+  duration_sec: 5
+  input_device: null
+
+log:
+  path: "logs/conversation.jsonl"

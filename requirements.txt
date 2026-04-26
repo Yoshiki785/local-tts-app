@@ -1,0 +1,6 @@
+faster-whisper>=1.0.3,<2
+sounddevice>=0.4.6,<0.6
+soundfile>=0.12.1,<0.13
+numpy>=1.26,<2.1
+requests>=2.31,<3
+pyyaml>=6.0,<7
