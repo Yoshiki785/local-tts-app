@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 import tempfile
 import time
@@ -9,7 +10,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from app import config as cfg
-from app.audio import AudioError, record, save_wav
+from app.audio import AudioError, debug_audio_stats, record, save_wav
+from app.date_answer import answer_local_date_question
 from app.llm import LLM, LLMError
 from app.stt import STT, STTError
 from app.tts import TTSError, speak
@@ -41,6 +43,7 @@ def _print_error(kind: str, err: Exception) -> None:
 def _record_and_transcribe(
     stt: STT,
     audio_cfg: dict,
+    debug_audio: bool = False,
 ) -> tuple[str, float]:
     duration = float(audio_cfg.get("duration_sec", 5))
     sr = int(audio_cfg.get("sample_rate", 16000))
@@ -50,11 +53,22 @@ def _record_and_transcribe(
     print(f"  recording {duration:.1f}s ...", flush=True)
     audio = record(duration, sr, channels=channels, device=device)
 
-    with tempfile.NamedTemporaryFile(suffix=".wav", delete=True) as tmp:
+    if debug_audio:
+        stats = debug_audio_stats(audio)
+        print(f"  audio stats (post-sanitize): {json.dumps(stats, ensure_ascii=False)}")
+
+    tmp = tempfile.NamedTemporaryFile(suffix=".wav", delete=False)
+    tmp.close()
+    try:
         save_wav(tmp.name, audio, sr)
         t0 = time.perf_counter()
         text = stt.transcribe(tmp.name, sample_rate=sr)
         stt_ms = (time.perf_counter() - t0) * 1000.0
+    finally:
+        try:
+            os.unlink(tmp.name)
+        except OSError:
+            pass
     return text, stt_ms
 
 
@@ -74,13 +88,16 @@ def run_turn(
     log_path: Path,
     history: list[dict],
     no_tts: bool,
+    debug_audio: bool = False,
 ) -> bool:
     """Run one full turn. Returns True on success, False on handled error."""
     stt_ms = 0.0
     try:
         if user_text is None:
             assert stt is not None
-            user_text, stt_ms = _record_and_transcribe(stt, audio_cfg)
+            user_text, stt_ms = _record_and_transcribe(
+                stt, audio_cfg, debug_audio=debug_audio
+            )
             print(f"  you: {user_text!r}")
             if not user_text.strip():
                 print("  (empty transcription, skipping)")
@@ -92,15 +109,20 @@ def run_turn(
         _print_error("STT", e)
         return False
 
-    try:
-        t0 = time.perf_counter()
-        reply = llm.chat(user_text, history)
-        llm_ms = (time.perf_counter() - t0) * 1000.0
-    except LLMError as e:
-        _print_error("LLM", e)
-        return False
-
-    print(f"  bot: {reply}")
+    local_answer = answer_local_date_question(user_text)
+    if local_answer is not None:
+        reply = local_answer
+        llm_ms = 0.0
+        print(f"  bot: {reply}  (local)")
+    else:
+        try:
+            t0 = time.perf_counter()
+            reply = llm.chat(user_text, history)
+            llm_ms = (time.perf_counter() - t0) * 1000.0
+        except LLMError as e:
+            _print_error("LLM", e)
+            return False
+        print(f"  bot: {reply}")
 
     tts_ms = 0.0
     if not no_tts:
@@ -145,6 +167,11 @@ def main() -> int:
         action="store_true",
         help="skip the `say` step; only print the reply",
     )
+    parser.add_argument(
+        "--debug-audio",
+        action="store_true",
+        help="print recorded audio statistics (dtype/shape/min/max/mean/has_nan/has_inf) after sanitize",
+    )
     args = parser.parse_args()
 
     try:
@@ -186,6 +213,7 @@ def main() -> int:
             log_path=log_path,
             history=history,
             no_tts=args.no_tts,
+            debug_audio=args.debug_audio,
         )
         return 0 if ok else 1
 
@@ -205,6 +233,7 @@ def main() -> int:
                 log_path=log_path,
                 history=history,
                 no_tts=args.no_tts,
+                debug_audio=args.debug_audio,
             )
             if args.once:
                 break

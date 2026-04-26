@@ -18,6 +18,29 @@ def _sanitize(data: np.ndarray, channels: int = 1) -> np.ndarray:
     return data
 
 
+def debug_audio_stats(data: np.ndarray) -> dict:
+    """Return summary statistics of a recorded audio buffer for diagnostics."""
+    if data is None or data.size == 0:
+        return {
+            "dtype": None if data is None else str(data.dtype),
+            "shape": None if data is None else tuple(data.shape),
+            "min": None,
+            "max": None,
+            "mean": None,
+            "has_nan": False,
+            "has_inf": False,
+        }
+    return {
+        "dtype": str(data.dtype),
+        "shape": tuple(data.shape),
+        "min": float(np.min(data)),
+        "max": float(np.max(data)),
+        "mean": float(np.mean(data)),
+        "has_nan": bool(np.isnan(data).any()),
+        "has_inf": bool(np.isinf(data).any()),
+    }
+
+
 def record(
     duration: float,
     sample_rate: int,

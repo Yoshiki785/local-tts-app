@@ -59,6 +59,12 @@ class STT:
             audio_input = audio.astype(np.float32, copy=False)
             audio_input = np.nan_to_num(audio_input, nan=0.0, posinf=0.0, neginf=0.0)
             audio_input = np.clip(audio_input, -1.0, 1.0)
+            if audio_input.ndim == 2:
+                # mono: take the first channel; flatten otherwise.
+                audio_input = audio_input[:, 0] if audio_input.shape[1] >= 1 else audio_input.reshape(-1)
+            elif audio_input.ndim > 2:
+                audio_input = audio_input.reshape(-1)
+            audio_input = np.ascontiguousarray(audio_input, dtype=np.float32)
         else:
             audio_input = audio
 
