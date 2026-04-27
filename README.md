@@ -134,6 +134,7 @@ python -m sounddevice
 | `[TTS] cause: say exited with code ...` | `say -v '?' \| grep -i japanese` で日本語ボイスを確認。System Settings > Spoken Content から追加可能 |
 | 応答に `<think>` が混ざる | 自動除去しています。続く場合は Ollama / モデルを更新 |
 | 応答が長すぎる | `config.yaml` の `llm.system_prompt` を強める、`num_predict` を下げる |
+| `faster_whisper/feature_extractor.py` 周辺で `divide by zero / overflow / invalid value encountered in matmul` の RuntimeWarning が出る | NumPy 2 系（特に `2.0.x`）と faster-whisper の mel filter matmul の組み合わせで発生することが報告されています。`requirements.txt` は `numpy>=1.26,<2` に固定していますが、既存の venv に NumPy 2 系が残っている場合は `pip install --force-reinstall "numpy>=1.26,<2"` で 1.26 系へ戻してください。`python3 -c "import numpy; print(numpy.__version__)"` で確認できます |
 
 ## 8. 既知の制約
 

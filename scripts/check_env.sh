@@ -73,6 +73,22 @@ else
   fail=1
 fi
 
+echo "==> NumPy version (informational)"
+np_ver="$(python3 -c 'import numpy; print(numpy.__version__)' 2>/dev/null || echo "")"
+if [ -n "$np_ver" ]; then
+  case "$np_ver" in
+    2.*)
+      warn "numpy $np_ver detected (2.x). faster-whisper may emit matmul RuntimeWarnings."
+      warn "  fix: pip install --force-reinstall 'numpy>=1.26,<2'"
+      ;;
+    *)
+      ok "numpy $np_ver"
+      ;;
+  esac
+else
+  warn "numpy not importable (install via: pip install -r requirements.txt)"
+fi
+
 echo "==> ffmpeg (optional)"
 if command -v ffmpeg >/dev/null 2>&1; then
   ok "ffmpeg present (not required; faster-whisper bundles PyAV)"
